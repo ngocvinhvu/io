@@ -1,0 +1,20 @@
+{
+  "name": "self-aware-app",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A self-healing, self-developing fullstack app runtime: supervisor + LLM agents + hot-reloaded Bun app.",
+  "license": "Apache-2.0",
+  "scripts": {
+    "dev": "bun run supervisor/main.ts",
+    "test": "cd app && bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.136.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.2.0",
+    "typescript": "^5.6.0"
+  }
+}

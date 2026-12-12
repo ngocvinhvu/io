@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Self-aware control</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header>
+      <strong>Self-aware control</strong>
+      <span id="status" class="muted">connecting…</span>
+      <label class="toggle"><input type="checkbox" id="autoHeal" /> auto-heal</label>
+    </header>
+
+    <nav>
+      <button data-tab="build" class="active">Build</button>
+      <button data-tab="incidents">Incidents</button>
+      <button data-tab="jobs">Jobs</button>
+      <button data-tab="logs">Logs</button>
+      <button data-tab="history">History</button>
+    </nav>
+
+    <main>
+      <section id="tab-build">
+        <h2>1. Describe the feature</h2>
+        <textarea id="request" rows="4" placeholder="e.g. Let users tag notes and filter the list by tag"></textarea>
+        <button id="draft">Draft PRD</button>
+        <span id="draftState" class="muted"></span>
+
+        <h2>2. Review &amp; edit the PRD</h2>
+        <textarea id="prd" rows="18" placeholder="The PRD appears here. Edit it before building."></textarea>
+        <button id="build" disabled>Implement PRD</button>
+        <span id="buildState" class="muted"></span>
+      </section>
+
+      <section id="tab-incidents" hidden><div id="incidents"></div></section>
+      <section id="tab-jobs" hidden><div id="jobs"></div></section>
+      <section id="tab-logs" hidden><pre id="logs" class="log"></pre></section>
+      <section id="tab-history" hidden><div id="history"></div></section>
+    </main>
+
+    <script type="module" src="./app.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,31 @@
+# docker compose up                      -> sqlite on a volume
+# docker compose --profile postgres up   -> also starts postgres (set DATABASE_URL in .env)
+# docker compose --profile mongo up      -> also starts mongodb   (set DATABASE_URL in .env)
+services:
+  app:
+    build: .
+    env_file: .env
+    ports:
+      - "3000:3000"
+      - "127.0.0.1:7000:7000" # control UI: local only
+    volumes:
+      - workspace:/workspace
+      - data:/data
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17-alpine
+    profiles: [postgres]
+    environment: { POSTGRES_USER: app, POSTGRES_PASSWORD: app, POSTGRES_DB: app }
+    volumes: [pgdata:/var/lib/postgresql/data]
+
+  mongo:
+    image: mongo:8
+    profiles: [mongo]
+    volumes: [mongodata:/data/db]
+
+volumes:
+  workspace:
+  data:
+  pgdata:
+  mongodata:

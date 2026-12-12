@@ -1,0 +1,81 @@
+# kubectl create secret generic self-aware-secrets \
+#   --from-literal=ANTHROPIC_API_KEY=... --from-literal=CONTROL_TOKEN=...
+# kubectl apply -f k8s/self-aware-app.yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: self-aware-workspace }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 1Gi } }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: self-aware-data }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 5Gi } }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: self-aware-config }
+data:
+  LLM_PROVIDER: anthropic
+  DATABASE_URL: sqlite:///data/app.db
+  # DATABASE_URL: postgres://app:app@postgres:5432/app
+  # DATABASE_URL: mongodb://mongo:27017/app
+  AUTO_HEAL: "true"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: self-aware-app }
+spec:
+  replicas: 1 # single writer: the workspace PVC is a git repo edited in place
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: self-aware-app } }
+  template:
+    metadata: { labels: { app: self-aware-app } }
+    spec:
+      securityContext: { runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000 }
+      containers:
+        - name: app
+          image: ghcr.io/your-org/self-aware-app:latest
+          ports:
+            - { name: http, containerPort: 3000 }
+            - { name: control, containerPort: 7000 }
+          envFrom:
+            - configMapRef: { name: self-aware-config }
+            - secretRef: { name: self-aware-secrets }
+          volumeMounts:
+            - { name: workspace, mountPath: /workspace }
+            - { name: data, mountPath: /data }
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          # Liveness targets the supervisor, not the app: the supervisor heals the app itself.
+          livenessProbe:
+            tcpSocket: { port: control }
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 1Gi }
+      volumes:
+        - name: workspace
+          persistentVolumeClaim: { claimName: self-aware-workspace }
+        - name: data
+          persistentVolumeClaim: { claimName: self-aware-data }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: self-aware-app }
+spec:
+  selector: { app: self-aware-app }
+  ports: [{ name: http, port: 80, targetPort: http }]
+---
+# Control UI stays cluster-internal. Reach it with:
+#   kubectl port-forward svc/self-aware-control 7000:7000
+apiVersion: v1
+kind: Service
+metadata: { name: self-aware-control }
+spec:
+  selector: { app: self-aware-app }
+  ports: [{ name: control, port: 7000, targetPort: control }]
